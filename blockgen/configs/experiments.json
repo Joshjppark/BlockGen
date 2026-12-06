@@ -1,0 +1,19 @@
+{
+  "_comment": "Future-direction runs from the midterm report. Each entry is a set of overrides of configs/baseline.json; the key is the run name (runs/<name>/). One change per run, so each is compared with 'baseline'.",
+
+  "baseline":            {"_why": "the midterm setup retrained with this code: the reference for every other run"},
+
+  "no_class_weights":    {"class_weight_power": 0.0,  "_why": "ablation: plain cross-entropy (no air down-weighting)"},
+  "no_kl_warmup":        {"warmup_steps": 0,          "_why": "ablation: beta = 1 from the first step"},
+  "no_free_bits":        {"free_bits": 0.0,           "_why": "ablation: no per-dimension KL floor"},
+
+  "air_weight_0.25":     {"class_weight_power": 0.25, "_why": "less down-weighting of air (weights ~ p^-0.25)"},
+  "air_weight_0.25_30ep": {"class_weight_power": 0.25, "num_epochs": 30,
+                          "_why": "less down-weighting of air, trained 3x longer"},
+
+  "factorized_decoder":  {"decoder": "factorized",    "_why": "predict occupancy and block type separately"},
+  "latent_grid_4":       {"latent_grid": 4, "latent_channels": 4,
+                          "_why": "a 4x4x4 grid of 4-dim latents (256 dims, same size as the baseline vector; the encoder stops at 4^3, so 1.5M parameters vs 7.1M)"},
+  "vampprior":           {"prior": "vamp", "vamp_components": 64, "vamp_res": 8,
+                          "_why": "learned VampPrior (64 pseudo-inputs) instead of N(0, I)"}
+}

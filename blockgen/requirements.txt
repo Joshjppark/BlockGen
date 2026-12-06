@@ -1,0 +1,14 @@
+# The whole venv for the A40 server (driver 550.90.07, supports CUDA up to 12.6), Python 3.11:
+#   uv venv --python 3.11 .venv
+#   uv pip install --python .venv/bin/python -r requirements.txt
+# torch comes from PyTorch's CUDA 12.6 index (A40 = sm_86; cu128/cu130 builds need a newer driver).
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.14.1+cu126
+torchvision==0.29.1+cu126
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+tqdm>=4.66
+huggingface_hub>=0.24
+scikit-learn>=1.4
+umap-learn>=0.5
