@@ -56,7 +56,7 @@
 \fi
 \newcommand{\edit}[1]{{\color{edittext}#1}}
 
-\title{ECE 285 \new{Final} Report: \raisebox{-0.2\height}{\includegraphics[height=1.2em]{image.png}} BlockGen}
+\title{ECE 285 Final Report: \raisebox{-0.2\height}{\includegraphics[height=1.2em]{image.png}} BlockGen}
 \author{
     Joshua Park\\
   Department of Electrical\\ and Computer Engineering \\
@@ -75,15 +75,15 @@
 \maketitle
 
 \begin{abstract}
-\new{We train a 3D convolutional variational autoencoder (VAE) on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed. \edit{Our first model reconstructs coarse layouts but fills in thin structures, its linear interpolations break into floating blocks, and its prior samples are poor. We evaluate it with a linear probe, floating-block counts and render-based FID, and run five experiments that target these problems,} from ablations of the objective to a latent grid and a learned VampPrior. The KL warm-up and free bits have \edit{no effect larger than run-to-run noise}, while the class weights trade likelihood for visible detail. Spherical interpolation produces fewer floating blocks than linear interpolation in seven of eight models. The VampPrior halves the FID of prior samples, from 138 to 65, and the latent grid gives the most detailed reconstructions with a fifth of the parameters, but its samples from $\mathcal{N}(0, I)$ are incoherent.}
+We study the use of variational autoencoders (VAE) and the latent space created by one to generate, organize, and blend Minecraft builds. To do this, we train a 3D convolutional VAE on $32 \times 32 \times 32$ chunks from a dataset of six human-built maps provided by Dream-Cubed. We evaluate the results using a linear probe for source map, floating-block counts along interpolations, and render-based FID, precision, and recall. We find that interpolations are more coherent than direct voxel blending, but they produce new chunks rather than hybrids of the endpoints, and samples from the $\mathcal{N}(0, I)$ prior are incoherent. We run experiments to address these issues, including ablations of the training objective, a grid of latent vectors, spherical interpolation, and a learned VampPrior. We find that the class weights trade likelihood for visible detail, spherical interpolation reduces floating blocks in nearly every model, the VampPrior halves the FID of prior samples, and the latent grid gives the most detailed reconstructions with a fifth of the parameters. Across models, the latent space separates the maps, but no better than block-type histograms.
 \end{abstract}
 
 % =====================================================================
-\section{\texorpdfstring{\new{Introduction}}{Introduction}}
+\section{\texorpdfstring{Introduction}{Introduction}}
 
-We aim to generate stylistically consistent 3D voxel environments in Minecraft using the continuous latent space of a Variational Autoencoder (VAE), which lets us \edit{steer generation by blending} different designs. We \new{train} a 3D convolutional VAE on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed \cite{merino2026dream}. However, Dream-Cubed does not label architectural style, only the map each chunk came from. \new{We therefore ask} whether the latent space naturally organizes by source map\new{, as a proxy for style,} and \new{whether} interpolating between latent codes yields coherent hybrid structures. We use map labels \new{only} for evaluation (PCA, UMAP, and a linear probe), count floating blocks to check interpolations, and use render-based FID, precision\new{, and recall to measure overall quality}.
+We aim to generate stylistically consistent and controllable 3D voxel environments in Minecraft using the continuous latent space of a Variational Autoencoder (VAE), which lets us blend different designs. We trained a 3D convolutional VAE on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed \cite{merino2026dream}. However, Dream-Cubed does not label architectural style, only the map each chunk came from. Therefore, we consider whether the latent space naturally organizes by source map and if interpolating between latent codes yields coherent hybrid structures. We use map labels only for evaluation (PCA, UMAP, and a linear probe), count floating blocks to check interpolations, and use render-based FID, precision, and recall to measure overall quality.
 
-Building Minecraft content by hand requires countless human hours, and procedural generators are faster but tend to be repetitive and are notoriously hard \new{to steer toward a specific aesthetic}. Beyond game development, the project can give insight into how continuous latent-variable models handle highly sparse and discrete data, since most of each chunk \new{is air}.
+Building Minecraft content by hand requires countless human hours, and procedural generators are faster but tend to be repetitive and are notoriously hard to steer toward a specific aesthetic. Beyond game development, the project can give insight into how continuous latent-variable models handle highly sparse and discrete data, since most of each chunk is air.
 
 % =====================================================================
 \section{Related Works}
@@ -91,9 +91,7 @@ Building Minecraft content by hand requires countless human hours, and procedura
 
 Merino et al.\ \cite{merino2026dream} released \textit{Dream-Cubed}, a large dataset of natural Minecraft chunks plus human-made builds from six professionally built maps, along with 3D diffusion models that work directly on blocks. However, without a compressed latent space, they cannot smoothly interpolate between two existing builds. \textit{World-GAN} by Awiszus et al.\ \cite{awiszus2021world} generates Minecraft worlds with a 3D network and block2vec embeddings, but it learns from a single example and cannot capture a wide range of human builds. Language-based systems like \textit{T2BM} \cite{hu2024t2bm} prompt large language models to generate buildings, but their discrete tokens cannot smoothly blend styles.
 
-\edit{The voxel VAE of Brock et al.\ \cite{brock2016generative} models the binary occupancy of single objects and weights filled voxels more heavily, as our class weights do. Our chunks instead have 256 block types and are cut from larger scenes.}
-
-\new{The VampPrior \cite{tomczak2018vae} replaces $\mathcal{N}(0, I)$ with a mixture of posteriors of learned pseudo-inputs\edit{, so that the prior can match the distribution of encoded data}, and VQ-VAE \cite{oord2017neural} uses a spatial grid of latents with a separately learned autoregressive prior.}
+None of these methods learns a continuous latent space across many builds. The closest is the voxel VAE of Brock et al.\ \cite{brock2016generative}, which weights filled voxels more heavily, similar to our class weighting, but only models the binary occupancy of individual objects. Two of our experiments build on extensions of the VAE. The VampPrior \cite{tomczak2018vae} replaces $\mathcal{N}(0, I)$ with a mixture of posteriors from learned pseudo-inputs, allowing the prior to better match the distribution of encoded data. VQ-VAE \cite{oord2017neural} uses a spatial grid of latents, similar to our latent grid, along with a separately learned autoregressive prior.
 
 % =====================================================================
 \section{Methods}
@@ -102,9 +100,9 @@ Merino et al.\ \cite{merino2026dream} released \textit{Dream-Cubed}, a large dat
 \subsection{Dataset and Preprocessing}
 \label{sec:data}
 
-Each chunk in the DreamCubedHuman release is a $32 \times 32 \times 32$ grid of raw block IDs. Chunks with under 1\% or over 95\% non-air blocks or a single block type were removed, and exact duplicates were dropped. \new{We keep} air and the 254 most common of the 501 block types and \new{merge the rest} into an ``other'' class, giving $C = 256$ classes. Most chunks are only 5\% to 30\% filled. \new{Because} neighboring chunks share boundaries, we split the data 80/10/10 by source file within each map, giving 170,879 training, 21,531 validation, and 22,197 test chunks (Table~\ref{tab:data}).
+Each chunk in the DreamCubedHuman release is a $32 \times 32 \times 32$ grid of raw block IDs. Chunks with under 1\% or over 95\% non-air blocks or a single block type were removed, and exact duplicates were dropped. We keep air and the 254 most common of the 501 block types and merge the rest into an ``other'' class, giving $C = 256$ classes. Most chunks are only 5\% to 30\% filled. Because neighboring chunks share boundaries, we split the data 80/10/10 by source file within each map, giving 170,879 training, 21,531 validation, and 22,197 test chunks (Table~\ref{tab:data}).
 
-\begin{table}[t]
+\begin{table}[h]
   \caption{Chunk counts per source map before and after filtering and deduplication.}
   \label{tab:data}
   \centering
@@ -130,7 +128,7 @@ Each chunk in the DreamCubedHuman release is a $32 \times 32 \times 32$ grid of 
 
 We represent a chunk as a grid $x$ of block classes $x_v \in \{0, \dots, C-1\}$, indexed by voxel $v$. Our generative model draws a latent code $z \in \mathbb{R}^d$ with $d = 256$ from a standard Gaussian prior and decodes it into an independent categorical distribution over block types at every voxel,
 \begin{equation}
-  p(z) = \mathcal{N}(0, I_d), \qquad p_\theta(x \mid z) = \prod_{v} \color{newtext}\mathrm{Cat}\big(x_v \mid \normalcolor\mathrm{softmax}(f_\theta(z)_v)\color{newtext}\big)\normalcolor,
+  p(z) = \mathcal{N}(0, I_d), \qquad p_\theta(x \mid z) = \prod_{v} \mathrm{Cat}\big(x_v \mid \mathrm{softmax}(f_\theta(z)_v)\big),
 \end{equation}
 where $f_\theta$ is the decoder. Each voxel is predicted separately given $z$, so any relationship between voxels has to be stored in $z$. Block IDs are interpreted as categories; their numbers have no meaningful value other than distinguishing between classes. The encoder defines a diagonal Gaussian approximate posterior $q_\phi(z \mid x) = \mathcal{N}\big(\mu_\phi(x), \operatorname{diag}\sigma_\phi^2(x)\big)$, and training maximizes the evidence lower bound (ELBO) of Kingma and Welling \cite{kingma2014auto},
 \begin{equation}
@@ -152,7 +150,7 @@ where $\KL_j$ is the KL divergence of latent dimension $j$, averaged over the ba
 
 \paragraph{KL warm-up.} A common failure of VAEs is posterior collapse, where the latent code carries no information. Bowman et al.\ \cite{bowman2016generating} found that this tends to happen early in training, before the decoder learns to use $z$. Following their approach, we increase the KL weight linearly from 0 to 1 over the first 10,000 steps, $\beta_t = \min(1, t/10^4)$.
 
-\paragraph{\new{Free bits.}} \new{Even after the warm-up, individual latent dimensions can still shut off. Following Kingma et al.\ \cite{kingma2016improved}, we only penalize the KL of a dimension above $\lambda = 0.1$ nats, so the model gains nothing by pushing it lower.}
+\paragraph{Free bits.} Even after warm-up, some latent dimensions can still collapse on their own. Using the free-bits method of Kingma et al.\ \cite{kingma2016improved}, we set a floor of $\lambda = 0.1$ nats per dimension so that $\KL_j$ is only penalized above it.
 
 \paragraph{Interpolation.} Linear interpolation has a known problem in high dimensions. Samples from $\mathcal{N}(0, I)$ lie near a sphere of radius $\sqrt{d} = 16$, but the midpoint between two samples lies closer to the origin, where the decoder rarely sees data \cite{white2016sampling}. Spherical interpolation stays on the sphere and should avoid this, as long as our encoded chunks behave like prior samples.
 
