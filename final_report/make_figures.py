@@ -32,10 +32,11 @@ def panels(path, top, cols, size):
     return [im[top:top + size, c:c + size] for c in cols]
 
 
-def grid(rows, labels, path, col_titles=None, scale=1.05):
+def grid(rows, labels, path, col_titles=None, scale=1.05, dpi=220):
     n_rows, n_cols = len(rows), len(rows[0])
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(scale * n_cols + 0.9, scale * n_rows),
-                             gridspec_kw={"wspace": 0.03, "hspace": 0.05})
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(scale * n_cols, scale * n_rows),
+                             gridspec_kw={"wspace": 0.04, "hspace": 0.04})
+    fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
     for r, (row, label) in enumerate(zip(rows, labels)):
         for c, img in enumerate(row):
             ax = axes[r, c]
@@ -48,7 +49,7 @@ def grid(rows, labels, path, col_titles=None, scale=1.05):
                 ax.set_ylabel(label, rotation=0, ha="right", va="center", labelpad=4)
             if r == 0 and col_titles:
                 ax.set_title(col_titles[c], pad=2)
-    fig.savefig(path, bbox_inches="tight", dpi=220)
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.02, dpi=dpi)
     plt.close(fig)
 
 
@@ -94,15 +95,16 @@ RECON_ROWS = [("baseline", "real_test", "test chunk\n(input)"),
               ("latent_grid_4", "recon_test", "Exp. 3:\nlatent grid")]
 grid([fid_row(run, row) for run, row, _ in RECON_ROWS], [label for _, _, label in RECON_ROWS], OUT / "recon.png")
 
-# Figure: prior samples.
+# Figures: prior samples and interpolation, drawn at their printed size since they sit side by side.
 grid([fid_row("baseline", "prior"), fid_row("latent_grid_4", "prior"), fid_row("vampprior", "prior")],
-     ["baseline\n$\\mathcal{N}(0, I)$", "latent grid\n$\\mathcal{N}(0, I)$", "VampPrior"], OUT / "prior.png")
+     ["baseline\n$\\mathcal{N}(0, I)$", "latent grid\n$\\mathcal{N}(0, I)$", "VampPrior"], OUT / "prior.png",
+     scale=0.37, dpi=600)
 
 # Figure: one cross-map interpolation (second pair of the baseline figure), lerp / slerp / naive blend.
 path = BUNDLE / "runs/baseline/eval/interp_examples.png"
 rows = [panels(path, INTERP_ROW0 + (3 + k) * INTERP_PITCH, INTERP_COLS, INTERP_SIZE) for k in range(3)]
 grid(rows, ["lerp", "slerp", "naive\nblend"], OUT / "interp.png",
-     col_titles=[f"$t={t:.1f}$" for t in np.linspace(0, 1, 6)])
+     col_titles=["$t=0$", "0.2", "0.4", "0.6", "0.8", "1"], scale=0.37, dpi=600)
 
 # UMAP of the midterm model's latent means (copied as is).
 Image.open(BUNDLE / "runs/midterm_original/eval/umap.png").save(OUT / "umap.png")
