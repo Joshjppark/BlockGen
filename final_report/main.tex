@@ -22,13 +22,15 @@
 
 % ---------------------------------------------------------------------
 % OLD vs NEW TEXT
-% Black text is copied word for word from the midterm report.
+% Black text is copied word for word from the midterm report (changes of
+% capitalization and punctuation only are not marked).
 % Text inside \new{...} (printed in blue) and every table or caption that
-% starts with \color{newtext} is new in this final report.
+% starts with \color{newtext} is new in this final report, including
+% reworded words, new section headings and new references.
 % For the version you hand in, change \marknewtrue to \marknewfalse:
 % everything then prints in black. Colors do not change the layout, so
 % both versions have the same page count (9 pages plus references).
-% Section headings are not colored.
+% Headings kept from the midterm are black.
 % ---------------------------------------------------------------------
 \newif\ifmarknew
 \marknewtrue
@@ -39,7 +41,7 @@
 \fi
 \newcommand{\new}[1]{{\color{newtext}#1}}
 
-\title{ECE 285 Final Report: \raisebox{-0.2\height}{\includegraphics[height=1.2em]{image.png}} BlockGen}
+\title{ECE 285 \new{Final} Report: \raisebox{-0.2\height}{\includegraphics[height=1.2em]{image.png}} BlockGen}
 \author{
     Joshua Park\\
   Department of Electrical\\ and Computer Engineering \\
@@ -58,17 +60,15 @@
 \maketitle
 
 \begin{abstract}
-\new{We train a 3D convolutional variational autoencoder (VAE) on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed. Our midterm model reconstructed coarse layouts but filled in thin structures, its linear interpolations broke into floating blocks, and its prior samples were poor. We complete the planned evaluation of that model with a linear probe, floating-block counts and render-based FID, and run six experiments, one for each improvement we proposed, from ablations of the objective to a latent grid and a learned VampPrior. The KL warm-up and free bits have no measurable effect, while the class weights trade likelihood for visible detail. Spherical interpolation produces fewer floating blocks than linear interpolation in nine of ten models. The VampPrior halves the FID of prior samples, from 138 to 65, and the latent grid gives the most detailed reconstructions with a fifth of the parameters, but its samples from $\mathcal{N}(0, I)$ are incoherent.}
+\new{We train a 3D convolutional variational autoencoder (VAE) on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed. Our midterm model reconstructed coarse layouts but filled in thin structures, its linear interpolations broke into floating blocks, and its prior samples were poor. We complete the planned evaluation of that model with a linear probe, floating-block counts and render-based FID, and run five experiments on the improvements we proposed, from ablations of the objective to a latent grid and a learned VampPrior. The KL warm-up and free bits have no measurable effect, while the class weights trade likelihood for visible detail. Spherical interpolation produces fewer floating blocks than linear interpolation in eight of nine models. The VampPrior halves the FID of prior samples, from 138 to 65, and the latent grid gives the most detailed reconstructions with a fifth of the parameters, but its samples from $\mathcal{N}(0, I)$ are incoherent.}
 \end{abstract}
 
 % =====================================================================
-\section{Introduction}
+\section{\texorpdfstring{\new{Introduction}}{Introduction}}
 
-We aim to generate stylistically consistent and controllable 3D voxel environments in Minecraft using the continuous latent space of a Variational Autoencoder (VAE), which lets us blend different designs. We train a 3D convolutional VAE on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed \cite{merino2026dream}. However, Dream-Cubed does not label architectural style, only the map each chunk came from. We therefore ask whether the latent space naturally organizes by source map, as a proxy for style, and whether interpolating between latent codes yields coherent hybrid structures. We use map labels only for evaluation (PCA, UMAP, and a linear probe), count floating blocks to check interpolations, and use render-based FID, precision, and recall to measure overall quality.
+We aim to generate stylistically consistent and controllable 3D voxel environments in Minecraft using the continuous latent space of a Variational Autoencoder (VAE), which lets us blend different designs. We \new{train} a 3D convolutional VAE on $32 \times 32 \times 32$ chunks from the six human-built maps of Dream-Cubed \cite{merino2026dream}. However, Dream-Cubed does not label architectural style, only the map each chunk came from. \new{We therefore ask} whether the latent space naturally organizes by source map\new{, as a proxy for style,} and \new{whether} interpolating between latent codes yields coherent hybrid structures. We use map labels \new{only} for evaluation (PCA, UMAP, and a linear probe), count floating blocks to check interpolations, and use render-based FID, precision\new{, and recall to measure overall quality}.
 
-Building Minecraft content by hand does not scale well, and procedural generators are faster but tend to be repetitive and are notoriously hard to steer toward a specific aesthetic. Beyond game development, the project can give insight into how continuous latent-variable models handle highly sparse and discrete data, since most of each chunk is air.
-
-\new{Sections~\ref{sec:methods} and~\ref{sec:midterm} present our revised midterm report: the model, its midterm results, and the linear probe, floating-block counts and FID that we had planned for it. Section~\ref{sec:experiments} reports one experiment for each improvement we proposed.}
+Building Minecraft content by hand requires countless human hours, and procedural generators are faster but tend to be repetitive and are notoriously hard \new{to steer toward a specific aesthetic}. Beyond game development, the project can give insight into how continuous latent-variable models handle highly sparse and discrete data, since most of each chunk \new{is air}.
 
 % =====================================================================
 \section{Related Works}
@@ -85,7 +85,7 @@ Merino et al.\ \cite{merino2026dream} released \textit{Dream-Cubed}, a large dat
 \subsection{Dataset and Preprocessing}
 \label{sec:data}
 
-Each chunk in the DreamCubedHuman release is a $32 \times 32 \times 32$ grid of raw block IDs. We remove chunks with under 1\% or over 95\% non-air blocks or a single block type, and drop exact duplicates. We keep air and the 254 most common of the 501 block types and merge the rest into an ``other'' class, giving $C = 256$ classes. Most chunks are only 5\% to 30\% filled. Because neighboring chunks share boundaries, we split the data 80/10/10 by source file within each map, giving 170,879 training, 21,531 validation, and 22,197 test chunks (Table~\ref{tab:data}).
+Each chunk in the DreamCubedHuman release is a $32 \times 32 \times 32$ grid of raw block IDs. Chunks with under 1\% or over 95\% non-air blocks or a single block type were removed, and exact duplicates were dropped. \new{We keep} air and the 254 most common of the 501 block types and \new{merge the rest} into an ``other'' class, giving $C = 256$ classes. Most chunks are only 5\% to 30\% filled. \new{Because} neighboring chunks share boundaries, we split the data 80/10/10 by source file within each map, giving 170,879 training, 21,531 validation, and 22,197 test chunks (Table~\ref{tab:data}).
 
 \begin{table}[t]
   \caption{Chunk counts per source map before and after filtering and deduplication.}
@@ -113,9 +113,9 @@ Each chunk in the DreamCubedHuman release is a $32 \times 32 \times 32$ grid of 
 
 We represent a chunk as a grid $x$ of block classes $x_v \in \{0, \dots, C-1\}$, indexed by voxel $v$. Our generative model draws a latent code $z \in \mathbb{R}^d$ with $d = 256$ from a standard Gaussian prior and decodes it into an independent categorical distribution over block types at every voxel,
 \begin{equation}
-  p(z) = \mathcal{N}(0, I_d), \qquad p_\theta(x \mid z) = \prod_{v} \mathrm{Cat}\big(x_v \mid \mathrm{softmax}(f_\theta(z)_v)\big),
+  p(z) = \mathcal{N}(0, I_d), \qquad p_\theta(x \mid z) = \prod_{v} \color{newtext}\mathrm{Cat}\big(x_v \mid \normalcolor\mathrm{softmax}(f_\theta(z)_v)\color{newtext}\big)\normalcolor,
 \end{equation}
-where $f_\theta$ is the decoder. Each voxel is predicted separately given $z$, so any relationship between voxels has to be stored in $z$. We treat block IDs as categories because their numbers have no meaningful order. The encoder defines a diagonal Gaussian approximate posterior $q_\phi(z \mid x) = \mathcal{N}\big(\mu_\phi(x), \operatorname{diag}\sigma_\phi^2(x)\big)$, and training maximizes the evidence lower bound (ELBO) of Kingma and Welling \cite{kingma2014auto},
+where $f_\theta$ is the decoder. Each voxel is predicted separately given $z$, so any relationship between voxels has to be stored in $z$. Block IDs are interpreted as categories; their numbers have no meaningful value other than distinguishing between classes. The encoder defines a diagonal Gaussian approximate posterior $q_\phi(z \mid x) = \mathcal{N}\big(\mu_\phi(x), \operatorname{diag}\sigma_\phi^2(x)\big)$, and training maximizes the evidence lower bound (ELBO) of Kingma and Welling \cite{kingma2014auto},
 \begin{equation}
   \log p_\theta(x) \ge \mathbb{E}_{q_\phi(z \mid x)}\big[\log p_\theta(x \mid z)\big] - \KL\big(q_\phi(z \mid x) \,\|\, p(z)\big),
 \end{equation}
@@ -135,23 +135,23 @@ where $\KL_j$ is the KL divergence of latent dimension $j$, averaged over the ba
 
 \paragraph{KL warm-up.} A common failure of VAEs is posterior collapse, where the latent code carries no information. Bowman et al.\ \cite{bowman2016generating} found that this tends to happen early in training, before the decoder learns to use $z$. Following their approach, we increase the KL weight linearly from 0 to 1 over the first 10,000 steps, $\beta_t = \min(1, t/10^4)$.
 
-\paragraph{Free bits.} Even after the warm-up, individual latent dimensions can still shut off. Following Kingma et al.\ \cite{kingma2016improved}, we only penalize the KL of a dimension above $\lambda = 0.1$ nats, so the model gains nothing by pushing it lower.
+\paragraph{\new{Free bits.}} \new{Even after the warm-up, individual latent dimensions can still shut off. Following Kingma et al.\ \cite{kingma2016improved}, we only penalize the KL of a dimension above $\lambda = 0.1$ nats, so the model gains nothing by pushing it lower.}
 
 \paragraph{Interpolation.} Linear interpolation has a known problem in high dimensions. Samples from $\mathcal{N}(0, I)$ lie near a sphere of radius $\sqrt{d} = 16$, but the midpoint between two samples lies closer to the origin, where the decoder rarely sees data \cite{white2016sampling}. Spherical interpolation stays on the sphere and should avoid this, as long as our encoded chunks behave like prior samples.
 
 \subsection{Model Architecture}
 
-Each block ID is first mapped to a learned 16-dimensional embedding. The encoder has four blocks of two 3D convolutions with batch normalization and LeakyReLU, shrinking the chunk from $32^3$ to $2^3$ while the channels grow from 32 to 256, and two linear layers map the result to $\mu$ and $\log\sigma^2$. The decoder mirrors this with transposed convolutions and outputs 256 logits per voxel, and we take the most likely block at each voxel.
+Each block ID is first mapped to a learned 16-dimensional embedding. The encoder has four blocks of two 3D convolutions with batch normalization and LeakyReLU, shrinking the chunk from $32^3$ to $2^3$ while the channels grow from 32 to 256, and two linear layers map the result to $\mu$ and $\log\sigma^2$. The decoder mirrors this with transposed convolutions and outputs 256 logits per voxel. The blocks with the highest probability are selected at each voxel.
 
 \subsection{Training Procedure}
 
-We trained with Adam (learning rate $3 \times 10^{-4}$, batch size 32) for 10 epochs (53,400 steps) on one NVIDIA RTX 4070, augmenting chunks with random $90^\circ$ rotations about the vertical axis and horizontal flips. We skip vertical flips, since upside-down buildings would break our floating-block check.
+We trained with Adam (learning rate $3 \times 10^{-4}$, batch size 32) for 10 epochs (53,400 steps) on one NVIDIA RTX 4070, augmenting chunks with random $90^\circ$ rotations about the vertical axis and horizontal flips. Vertical flips were not included in data augmentation since upside-down buildings would break our floating-block check.
 
 
-\subsection{Evaluation}
+\subsection{\texorpdfstring{\new{Evaluation}}{Evaluation}}
 \label{sec:eval}
 
-\new{\paragraph{Likelihood and reconstruction.} The weighted loss of Eq.~\ref{eq:loss} changes between experiments, so we compare models with the unweighted negative log-likelihood $\mathrm{NLL} = -\sum_v \log p_\theta(x_v \mid z)$ at one sample $z \sim q_\phi(z \mid x)$, and with $-\mathrm{ELBO} = \mathrm{NLL} + \KL$, both in nats per chunk. We also report voxel accuracy, non-air accuracy, occupancy IoU of filled voxels pooled over the split, and the predicted fill (the share of voxels predicted as blocks).
+\new{\nobreak\paragraph{Likelihood and reconstruction.} The weighted loss of Eq.~\ref{eq:loss} changes between experiments, so we compare models with the unweighted negative log-likelihood $\mathrm{NLL} = -\sum_v \log p_\theta(x_v \mid z)$ at one sample $z \sim q_\phi(z \mid x)$, and with $-\mathrm{ELBO} = \mathrm{NLL} + \KL$, both in nats per chunk. We also report voxel accuracy, non-air accuracy, occupancy IoU of filled voxels pooled over the split, and the predicted fill (the share of voxels predicted as blocks).
 
 \paragraph{Latent space.} We fit a logistic-regression probe on $\mu$ of all training chunks to predict the source map and score it on the validation and test chunks with balanced accuracy, since \map{osirion} has 3.2 times as many chunks as \map{marethea}. As a control, we fit the same probe on each chunk's histogram of block types. We also embed the validation means with UMAP \cite{mcinnes2018umap}.
 
@@ -161,14 +161,14 @@ We trained with Adam (learning rate $3 \times 10^{-4}$, batch size 32) for 10 ep
 \paragraph{FID, precision and recall.} The data has no textures, so we wrote a ray-marching renderer that draws each chunk from four azimuths at $30^\circ$ elevation as $128 \times 128$ images and gives each block class a fixed random color. We extract the pool features of an ImageNet InceptionV3 \cite{szegedy2016rethinking} and compare 5,000 chunks (20,000 images) per set against 5,000 rendered test chunks with FID \cite{heusel2017gans} and $k = 3$ precision and recall \cite{kynkaanniemi2019improved}. Real validation chunks score an FID of 2.05, precision 0.68 and recall 0.67. Since the colors are arbitrary, these numbers compare our models with each other but not with published FIDs.}
 
 % =====================================================================
-\section{Results of the Midterm Model}
+\section{\texorpdfstring{\new{Results of the Midterm Model}}{Results of the Midterm Model}}
 \label{sec:midterm}
 
 After every epoch, we measured voxel accuracy, non-air accuracy (over voxels that hold a block), occupancy IoU of filled voxels, and the number of active latent dimensions, those with $\mathrm{Var}_x(\mu_j(x)) > 0.01$ \cite{burda2016importance}.
 
 \subsection{Training Dynamics}
 
-The validation reconstruction loss fell by 37\%, from 86.1k to 53.8k per chunk, and was still falling after 10 epochs. The KL term peaked near 1,800 nats early on, when $\beta_t$ was close to 0, and settled at 450 to 500 nats once $\beta_t$ reached 1. All 256 latent dimensions stayed active in every epoch, and we saw no sign of posterior collapse.
+The validation reconstruction loss fell by 37\%, from 86.1k to 53.8k per chunk, and was still falling after 10 epochs. The KL term peaked near 1,800 nats early on, when $\beta_t$ was close to 0, and settled at 450 to 500 nats once $\beta_t$ reached 1. All 256 latent dimensions stayed active in every epoch\new{, and we saw no sign of posterior collapse}.
 
 Non-air accuracy rose from 0.53 to 0.64 while occupancy IoU stayed between 0.56 and 0.59, which suggests the model learns which block goes in a region faster than the exact shape. Overall voxel accuracy ended at 0.73, barely above the 0.72 of predicting air everywhere, because the class weights give up accuracy on air to get blocks right.
 
@@ -193,7 +193,7 @@ Figure~\ref{fig:pca} projects the latent means $\mu$ of the validation chunks on
 
 \subsection{Reconstructions, Interpolation, and Prior Samples}
 
-In Figure~\ref{fig:mrecon}, the model captures the coarse layout and main blocks of three of the six chunks, but thin structures like the columns of \map{ancient\_empire} and the ornaments of \map{kingdom\_of\_sarano} become filled blobs, and the walls of \map{marethea} take the wrong block type. We think the class weights, which favor blocks over air, are partly to blame. Taking the most likely block at each voxel also smooths away detail, much like the blurry images VAEs tend to produce.
+Figure~\ref{fig:mrecon} shows the model capturing the coarse layout and main blocks of three of the six chunks, but thin structures like the columns of \map{ancient\_empire} and the ornaments of \map{kingdom\_of\_sarano} become filled blobs, and the walls of \map{marethea} take the wrong block type. We \new{think the} class weights, which favor blocks over air, \new{are partly to blame}. Taking the most likely block at each voxel also smooths away detail\new{, much like the blurry images VAEs tend to produce}.
 
 \begin{figure}[t]
   \centering
@@ -213,19 +213,19 @@ In Figure~\ref{fig:mrecon}, the model captures the coarse layout and main blocks
 
 We encoded the first validation chunk of \map{ancient\_empire} and of \map{the\_5\_bridges} to $\mu_A$ and $\mu_B$ and decoded $z_t = (1 - t)\,\mu_A + t\,\mu_B$ (Figure~\ref{fig:minterp}, top). Instead of blending gradually, the source breaks into floating blocks at $t = 0.4$, and the hanging columns of the target show up at $t = 0.6$ in materials from neither chunk. Most prior samples (Figure~\ref{fig:minterp}, bottom) form coherent masses, but sample 4 breaks into fragments.
 
-\subsection{Linear Probe and UMAP}
+\subsection{\texorpdfstring{\new{Linear Probe and UMAP}}{Linear Probe and UMAP}}
 
-\new{The UMAP of the midterm model (Figure~\ref{fig:pca}, right) separates the maps much better than the PCA. A linear probe on all 256 dimensions of $\mu$ reaches a balanced accuracy of 0.899 on the test set, against a chance level of 0.167. However, the same probe on block-type histograms reaches 0.981, so the source map is almost fully determined by which blocks a chunk uses, and the probe does not show that the latent space captures more than the block palette of each map.}
+\leavevmode\new{The UMAP of the midterm model (Figure~\ref{fig:pca}, right) separates the maps much better than the PCA. A linear probe on all 256 dimensions of $\mu$ reaches a balanced accuracy of 0.899 on the test set, against a chance level of 0.167. However, the same probe on block-type histograms reaches 0.981, so the source map is almost fully determined by which blocks a chunk uses, and the probe does not show that the latent space captures more than the block palette of each map.}
 
-\subsection{Interpolation and Prior Samples at Scale}
+\subsection{\texorpdfstring{\new{Interpolation and Prior Samples at Scale}}{Interpolation and Prior Samples at Scale}}
 
-\new{Over 200 pairs of chunks from different maps, linear interpolation by the midterm model leaves 2.0\% of the blocks floating and 11.8\% ungrounded, against 0.45\% and 4.9\% in real test chunks. It is still far more coherent than the naive blend, which leaves 11.4\% floating and scatters each chunk into about 445 pieces, against 11 for the model, and the FID of the interpolation midpoints is 48.6 against 117.7 for the blend. We also decode 22,197 prior samples, as many as there are test chunks. They confirm the problem with sampling: they fill only 3.6\% of the voxels against 28.6\% for test chunks, 5.6\% of them are empty, and 4.6\% of their blocks float. Their FID is 152.4 with a recall of 0.060, while reconstructions of test chunks score an FID of 48.5. The encoded means have an average norm of 17.8, close to $\sqrt{d} = 16$, but they occupy only part of the sphere: the first principal component alone explains 10.2\% of their variance, against 0.4\% for an isotropic Gaussian.}
+\leavevmode\new{Over 200 pairs of chunks from different maps, linear interpolation by the midterm model leaves 2.0\% of the blocks floating and 11.8\% ungrounded, against 0.45\% and 4.9\% in real test chunks. It is still far more coherent than the naive blend, which leaves 11.4\% floating and scatters each chunk into about 445 pieces, against 11 for the model. Over 5,000 further pairs, the FID of the interpolation midpoints is 48.6 against 117.7 for the blend. We also decode 22,197 prior samples, as many as there are test chunks. They confirm the problem with sampling: they fill only 3.6\% of the voxels against 28.6\% for test chunks, 5.6\% of them are empty, and 4.6\% of their blocks float. Their FID is 152.4 with a recall of 0.060, while reconstructions of test chunks score an FID of 48.5. The encoded means have an average norm of 17.8, close to $\sqrt{d} = 16$, but they occupy only part of the sphere: the first principal component alone explains 10.2\% of their variance, against 0.4\% for an isotropic Gaussian.}
 
 % =====================================================================
-\section{Experiments}
+\section{\texorpdfstring{\new{Experiments}}{Experiments}}
 \label{sec:experiments}
 
-\new{The midterm model left three problems: it fills in thin structures, its linear interpolations leave floating blocks, and its prior samples are mostly small fragments. We test each fix we proposed in its own experiment. Every experiment changes one part of the model, and we compare it with a \emph{baseline}: the midterm configuration retrained with the same code and random seed as every experiment, so that a difference can come only from the change. The baseline scores within a few percent of the midterm model (Table~\ref{tab:ablation}, first two rows), which gives a sense of how much two runs of the same configuration differ. Every model trains for 10 epochs (53,400 steps) unless noted, with the procedure of Section~\ref{sec:methods} and fp16 mixed precision. We trained three models at a time on one NVIDIA A40, which took about 3.5 hours per model.}
+\leavevmode\new{The midterm model left three problems: it fills in thin structures, its linear interpolations leave floating blocks, and its prior samples are mostly small fragments. We test most of the fixes we proposed, each in its own experiment. Every experiment changes one part of the model, and we compare it with a \emph{baseline}: the midterm configuration retrained with the same code and random seed as every experiment, so that a difference can come only from the change. The baseline scores within a few percent of the midterm model (Table~\ref{tab:ablation}, first two rows), which gives a sense of how much two runs of the same configuration differ. Every model trains for 10 epochs (53,400 steps) unless noted, with the procedure of Section~\ref{sec:methods} and fp16 mixed precision. We trained three models at a time on one NVIDIA A40, which took about 3.5 hours per model.}
 
 \begin{table}[t]
   \color{newtext}
@@ -252,9 +252,9 @@ We encoded the first validation chunk of \map{ancient\_empire} and of \map{the\_
 \end{table}
 
 
-\subsection{Experiment 1: Ablating the Training Objective}
+\subsection{\texorpdfstring{\new{Experiment 1: Ablating the Training Objective}}{Experiment 1: Ablating the Training Objective}}
 
-\new{In the midterm, we could not tell whether the class weights, the KL warm-up or the free bits mattered most. We remove each in turn: the class weights ($\alpha = 0$, plain cross-entropy), the KL warm-up ($\beta_t = 1$ from the first step), or the free bits ($\lambda = 0$).
+\leavevmode\new{In the midterm, we could not tell whether the class weights, the KL warm-up or the free bits mattered most. We remove each in turn: the class weights ($\alpha = 0$, plain cross-entropy), the KL warm-up ($\beta_t = 1$ from the first step), or the free bits ($\lambda = 0$).
 
 Removing the KL warm-up or the free bits changes the final NLL by at most 4\% and the accuracies and IoU by at most 0.011 (Table~\ref{tab:ablation}), which is about as large as the difference between the midterm model and the baseline. All 256 latent dimensions stayed active in every model, including the one trained without warm-up, so none of our models showed posterior collapse.
 
@@ -263,29 +263,19 @@ The class weights matter much more. Without them, the NLL falls by 45\%, voxel a
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.62\linewidth]{figures/recon.png}
-  \caption{\new{Six test chunks (top) and their reconstructions from $\mu$ by four models, rendered as in our FID evaluation. Colors are fixed random colors per block class and do not correspond to in-game textures.}}
+  \caption{\new{Six test chunks (top) and their reconstructions from $\mu$ by the baseline and by one model each from Experiment~1 (no class weights), Experiment~2 ($\alpha = 1/4$, 30 epochs) and Experiment~3 (latent grid), rendered as in our FID evaluation. Colors are fixed random colors per block class and do not correspond to in-game textures.}}
   \label{fig:recon}
 \end{figure}
 
-\subsection{Experiment 2: Less Down-Weighting of Air and Longer Training}
+\subsection{\texorpdfstring{\new{Experiment 2: Less Down-Weighting of Air and Longer Training}}{Experiment 2: Less Down-Weighting of Air and Longer Training}}
 
-\new{Since the class weights trade blocks against air, we use $\alpha = 1/4$ instead of $1/2$, which raises the weight of air relative to blocks, and train this model for both 10 and 30 epochs.
+\leavevmode\new{Since the class weights trade blocks against air, we use $\alpha = 1/4$ instead of $1/2$, which raises the weight of air relative to blocks, and train this model for both 10 and 30 epochs.
 
-With $\alpha = 1/4$, the fill is close to the truth, but after 10 epochs the reconstructions are still worse than the baseline's by FID. After 30 epochs, this model is the best of our models on NLL, IoU, non-air accuracy and fill, and its reconstruction FID (45.2) is better than the baseline's (50.1), so the 10-epoch model was undertrained rather than worse. In Figure~\ref{fig:recon}, its reconstructions keep more of the gaps between structures than the baseline's.}
-
-\subsection{Experiment 3: Factorized Decoder}
-
-\new{We predict filled voxels and block types separately. The decoder outputs one occupancy logit $o_v$ and $C - 1$ block-type logits $s_v$ per voxel, so that
-\begin{equation}
-  p_\theta(x_v \mid z) = \begin{cases} 1 - \sigma(o_v) & x_v = 0 \text{ (air)},\\ \sigma(o_v)\,\mathrm{softmax}(s_v)_{x_v} & x_v > 0, \end{cases}
-\end{equation}
-where $\sigma$ is the logistic function. We train it with binary cross-entropy on occupancy plus a class-weighted cross-entropy on block types at the filled voxels, with type weights computed as in Section~\ref{sec:objective} over the 255 block types only. The occupancy term is unweighted.
-
-The factorized decoder (Table~\ref{tab:variants}) has a lower NLL and higher IoU than the baseline, but it behaves much like the model without class weights: it predicts too few blocks (fill 0.221), its non-air accuracy is the lowest of all models (0.549), and its reconstructions score an FID of 85.2. Its occupancy term is unweighted, so air dominates the decision of whether a voxel is filled, and this comparison mixes the change of decoder with the loss of air down-weighting.}
+With $\alpha = 1/4$, the fill is close to the truth, but after 10 epochs the reconstructions are still worse than the baseline's by FID. After 30 epochs, this model has the lowest NLL and the highest IoU of all our models and the best non-air accuracy and fill in Table~\ref{tab:ablation}, and its reconstruction FID (45.2) is better than the baseline's (50.1), so the 10-epoch model was undertrained rather than worse. In Figure~\ref{fig:recon}, its reconstructions keep more of the gaps between structures than the baseline's.}
 
 \begin{table}[t]
   \color{newtext}
-  \caption{Experiments 3, 4 and 6. Left: validation NLL, $-$ELBO (nats per chunk) and reconstruction. Right: 22,197 prior samples against test chunks (fill, floating blocks, share of empty chunks) and FID, precision (P) and recall (R) of 5,000 rendered prior samples.}
+  \caption{Experiments 3 and 5. Left: validation NLL, $-$ELBO (nats per chunk) and reconstruction. Right: 22,197 prior samples against test chunks (fill, floating blocks, share of empty chunks) and FID, precision (P) and recall (R) of 5,000 rendered prior samples.}
   \label{tab:variants}
   \centering
   \footnotesize
@@ -295,8 +285,7 @@ The factorized decoder (Table~\ref{tab:variants}) has a lower NLL and higher IoU
     Model & Params & NLL & $-$ELBO & Non-air & IoU & FID rec. & Fill & Float. & Empty & FID $\downarrow$ & P $\uparrow$ & R $\uparrow$ \\
     \midrule
     Baseline     & 7.10M & 26,970 & 27,432 & 0.621 & 0.596 & 50.1 & 0.042 & 0.042 & 0.077 & 137.6 & 0.187 & 0.059 \\
-    Factorized   & 7.10M & \textbf{17,885} & \textbf{18,194} & 0.549 & \textbf{0.718} & 85.2 & 0.015 & 0.031 & 0.389 & 202.0 & 0.116 & 0.080 \\
-    Latent grid  & 1.54M & 22,645 & 23,315 & \textbf{0.699} & 0.642 & \textbf{40.1} & \textbf{0.268} & 0.004 & \textbf{0.000} & 123.7 & 0.074 & 0.004 \\
+    Latent grid  & 1.54M & \textbf{22,645} & \textbf{23,315} & \textbf{0.699} & \textbf{0.642} & \textbf{40.1} & \textbf{0.268} & 0.004 & \textbf{0.000} & 123.7 & 0.074 & 0.004 \\
     VampPrior    & 7.62M & 29,265 & 29,656 & 0.614 & 0.587 & 50.4 & 0.472 & \textbf{0.002} & 0.003 & \textbf{64.5} & \textbf{0.209} & \textbf{0.147} \\
     \midrule
     Real chunks  & & & & & & & 0.286 & 0.004 & 0.000 & 2.0 & 0.679 & 0.671 \\
@@ -304,19 +293,19 @@ The factorized decoder (Table~\ref{tab:variants}) has a lower NLL and higher IoU
   \end{tabular}
 \end{table}
 
-\subsection{Experiment 4: A Grid of Latent Vectors}
+\subsection{\texorpdfstring{\new{Experiment 3: A Grid of Latent Vectors}}{Experiment 3: A Grid of Latent Vectors}}
 
-\new{To keep more detail, we replace the single latent vector with a small 3D grid. The encoder stops after three blocks at a $4 \times 4 \times 4$ resolution, and $1 \times 1 \times 1$ convolutions map each cell to a 4-dimensional $\mu$ and $\log\sigma^2$. The latent is still 256-dimensional, but each vector now describes one region of the chunk. Without the large linear layers, the model has 1.54M parameters instead of 7.10M.
+\leavevmode\new{To keep more detail, we replace the single latent vector with a small 3D grid. The encoder stops after three blocks at a $4 \times 4 \times 4$ resolution, and $1 \times 1 \times 1$ convolutions map each cell to a 4-dimensional $\mu$ and $\log\sigma^2$. The latent is still 256-dimensional, but each vector now describes one region of the chunk. Dropping the deepest encoder block, the matching decoder block and the large linear layers leaves 1.54M parameters instead of 7.10M.
 
-The latent grid gives the best reconstructions of any model, with the highest non-air accuracy (0.699) and the lowest reconstruction FID (40.1), even though it has a fifth of the baseline's parameters. In Figure~\ref{fig:recon}, it is the only model that keeps the purple roof of the first two chunks. Its prior samples have the right fill (0.268), no empty chunks and almost no floating blocks, but they look like a patchwork of unrelated blocks (Figure~\ref{fig:prior}, middle), with a recall of only 0.004. Each of the 64 latent vectors is drawn independently, so neighboring regions do not agree with each other. It also scores lowest on the linear probe (0.741, against 0.864 to 0.904 for the other models), since its 256 dimensions describe 64 separate regions.}
+The latent grid gives the best reconstructions of any model, with the highest non-air accuracy (0.699) and the lowest reconstruction FID (40.1), even though it has a fifth of the baseline's parameters. In Figure~\ref{fig:recon}, it is the only model that keeps the purple roof of the first two chunks. Its prior samples have the right fill (0.268), no empty chunks and almost no floating blocks, but they look like a patchwork of unrelated blocks (Figure~\ref{fig:prior}, middle), with a recall of only 0.004. Each of the 64 latent vectors is drawn independently, so neighboring regions do not agree with each other. It also scores lowest on the linear probe (0.741, against at least 0.864 for the other models), since its 256 dimensions describe 64 separate regions.}
 
-\subsection{Experiment 5: Spherical Interpolation}
+\subsection{\texorpdfstring{\new{Experiment 4: Spherical Interpolation}}{Experiment 4: Spherical Interpolation}}
 
-\new{Besides linear interpolation $z_t = (1 - t)\,\mu_A + t\,\mu_B$, we use spherical interpolation \cite{white2016sampling}, which follows the great circle between $\mu_A$ and $\mu_B$ and keeps the norm close to theirs. It needs no retraining.}
+\leavevmode\new{Besides linear interpolation $z_t = (1 - t)\,\mu_A + t\,\mu_B$, we use spherical interpolation \cite{white2016sampling}, which follows the great circle between $\mu_A$ and $\mu_B$ and keeps the norm close to theirs. It needs no retraining.}
 
 \begin{table}[t]
   \color{newtext}
-  \caption{Experiment 5: interpolation between 200 pairs of validation chunks from different maps: floating and ungrounded blocks (share of blocks, averaged over $0 < t < 1$) and FID of the midpoints ($t = 0.5$). Real test chunks have 0.004 floating and 0.049 ungrounded blocks.}
+  \caption{Experiment 4: interpolation between 200 pairs of validation chunks from different maps: floating and ungrounded blocks (share of blocks, averaged over $0 < t < 1$) and FID of the midpoints ($t = 0.5$) of 5,000 further cross-map pairs. Real test chunks have 0.004 floating and 0.049 ungrounded blocks.}
   \label{tab:interp}
   \centering
   \small
@@ -337,7 +326,7 @@ The latent grid gives the best reconstructions of any model, with the highest no
   \end{tabular}
 \end{table}
 
-\new{Spherical interpolation produces fewer floating blocks than linear interpolation for nine of our ten models, the exception being the model without class weights, and it lowers the FID of the midpoints for all ten (Table~\ref{tab:interp}). Linear midpoints have a smaller norm, about 14 against 18 for the encoded chunks in the baseline, and decode to emptier chunks (fill 0.310 vs.\ 0.380 for slerp). All VAE interpolations are far more coherent than the naive blend, which scatters blocks into about 445 pieces per chunk against 9 for the baseline's slerp. Figure~\ref{fig:interp} shows one pair. The VAE paths pass through intermediate chunks that are solid but contain blocks and shapes from neither endpoint. The latent grid interpolates most cleanly, with almost no difference between lerp and slerp.}
+\new{Spherical interpolation produces fewer floating blocks than linear interpolation for eight of our nine models, the exception being the model without class weights, and it lowers the FID of the midpoints for all nine (Table~\ref{tab:interp}). Linear midpoints have a smaller norm, about 14 against 18 for the encoded chunks in the baseline, and decode to emptier chunks (fill 0.310 vs.\ 0.380 for slerp). All VAE interpolations are far more coherent than the naive blend, which scatters blocks into about 445 pieces per chunk against 9 for the baseline's slerp. Figure~\ref{fig:interp} shows one pair. The VAE paths pass through intermediate chunks that are solid but contain blocks and shapes from neither endpoint. The latent grid interpolates most cleanly, with almost no difference between lerp and slerp.}
 
 \begin{figure}[t]
   \centering
@@ -346,15 +335,15 @@ The latent grid gives the best reconstructions of any model, with the highest no
   \label{fig:interp}
 \end{figure}
 
-\subsection{Experiment 6: A Learned VampPrior}
+\subsection{\texorpdfstring{\new{Experiment 5: A Learned VampPrior}}{Experiment 5: A Learned VampPrior}}
 
-\new{Section~\ref{sec:midterm} showed that the encoded chunks occupy only part of the space that $\mathcal{N}(0, I)$ covers. We therefore replace $\mathcal{N}(0, I)$ with a mixture of the encoder's posteriors at $K = 64$ learned pseudo-inputs $u_k$ \cite{tomczak2018vae},
+\leavevmode\new{Section~\ref{sec:midterm} showed that the encoded chunks occupy only part of the space that $\mathcal{N}(0, I)$ covers. We therefore replace $\mathcal{N}(0, I)$ with a mixture of the encoder's posteriors at $K = 64$ learned pseudo-inputs $u_k$ \cite{tomczak2018vae},
 \begin{equation}
   p_\lambda(z) = \frac{1}{K} \sum_{k=1}^{K} q_\phi(z \mid u_k).
 \end{equation}
 Each $u_k$ is an $8^3$ grid in the 16-dimensional embedding space, upsampled to $32^3$ before encoding (7.62M parameters in total). The KL term no longer has a closed form, so we estimate it with the same sample of $z$ as $\log q_\phi(z \mid x) - \log p_\lambda(z)$. Free bits do not apply because the KL no longer splits into dimensions.
 
-The baseline's prior samples (Figure~\ref{fig:prior}, top) are mostly small fragments with a fill of 0.042 and an FID of 137.6 (Table~\ref{tab:variants}), and none of Experiments 1 to 3 changes this; every such model has a prior FID between 125 and 202. The VampPrior's prior FID is 64.5, less than half the baseline's, and its recall is 2.5 times higher. Its samples (Figure~\ref{fig:prior}, bottom) are coherent chunks, such as grass slabs, water over dirt and rock masses, with fewer floating blocks than real chunks (0.002 vs.\ 0.004). However, they over-fill even more than the reconstructions (0.472), and they look more like terrain than buildings. Its reconstructions stay at the baseline's level, with an NLL 9\% higher.}
+The baseline's prior samples (Figure~\ref{fig:prior}, top) are mostly small fragments with a fill of 0.042 and an FID of 137.6 (Table~\ref{tab:variants}), and neither Experiment 1 nor Experiment 2 changes this; every such model has a prior FID of at least 125. The VampPrior's prior FID is 64.5, less than half the baseline's, and its recall is 2.5 times higher. Its samples (Figure~\ref{fig:prior}, bottom) are coherent chunks, such as grass slabs, water over dirt and rock masses, with fewer floating blocks than real chunks (0.002 vs.\ 0.004). However, they over-fill even more than the reconstructions (0.472), and they look more like terrain than buildings. Its reconstructions stay at the baseline's level, with an NLL 9\% higher.}
 
 \begin{figure}[t]
   \centering
@@ -373,20 +362,20 @@ Posterior collapse was our main concern in the proposal, but all 256 latent dime
 
 \subsection{Latent Space and Style}
 
-To our knowledge, no prior work places all six human-built Dream-Cubed maps in one shared continuous latent space. Unlike the Dream-Cubed diffusion models, our encoder maps an existing build to a latent code in one pass, which means we can compare and cluster real builds as well as generate new ones. \new{The latent space clearly organizes by source map: a linear probe reaches about 0.9 balanced accuracy and UMAP separates most maps. However, the histogram probe shows that this could come entirely from each map's block palette.} Each map mixes several building styles and shares terrain with the others, and a cluster may reflect terrain rather than architecture.
+\leavevmode\new{To our knowledge,} no prior work places all six human-built Dream-Cubed maps in one shared continuous latent space. Unlike the Dream-Cubed diffusion models, our encoder maps an existing build to a latent code in one pass, which means we can compare and cluster real builds as well as generate new ones. \new{The latent space clearly organizes by source map: a linear probe reaches about 0.9 balanced accuracy and UMAP separates most maps. However, the histogram probe shows that this could come entirely from each map's block palette.} Each map mixes several building styles and shares terrain with the others, and a cluster may reflect terrain rather than architecture.
 
 \subsection{Interpolation and Sampling}
 
 With one shared latent space, any two chunks can be interpolated, and a new chunk takes one decoder pass instead of the many denoising steps of a diffusion model. \new{The VAE midpoints, however, are coherent chunks of their own rather than recognizable hybrids of the two endpoints. Sampling was the main weakness of the midterm model, and the VampPrior largely fixes it by placing the prior where the encoded chunks are \cite{hoffman2016elbo}. The latent grid gives the most detailed reconstructions and the cleanest interpolations, but its independent prior cannot produce coherent chunks.}
 
-\subsection{Limitations}
+\subsection{\texorpdfstring{\new{Limitations}}{Limitations}}
 
-\new{Every model was trained once with the same seed, so differences of a few percent, like those between the midterm model and the baseline, are within noise. The 30-epoch model had three times the training of the others, and we did not train the baseline for 30 epochs. The factorized decoder also removed the down-weighting of air, so it does not cleanly test a factorized output; up-weighting filled voxels in its occupancy term would separate the two effects.} Finally, each chunk is decoded without any context from its neighbors, and we store only block IDs, which loses details like the orientation of stairs.
+\leavevmode\new{Every model was trained once with the same seed, so differences of a few percent, like those between the midterm model and the baseline, are within noise. The 30-epoch model had three times the training of the others, and we did not train the baseline for 30 epochs.} \new{Finally, each chunk is decoded without any context from its neighbors, and we store only block IDs, which loses details like the orientation of stairs.}
 
 % =====================================================================
-\section{Conclusion}
+\section{\texorpdfstring{\new{Conclusion}}{Conclusion}}
 
-\new{Our VAE rebuilds the layout of Minecraft chunks and interpolates between builds far more coherently than blending voxels. The class weights decide the balance between likelihood and detail, the VampPrior halves the FID of prior samples, and the latent grid gives the most detailed reconstructions with a fifth of the parameters. A learned prior over the latent grid, as in VQ-VAE \cite{oord2017neural}, is the most promising next step.}
+\leavevmode\new{Our VAE rebuilds the layout of Minecraft chunks and interpolates between builds far more coherently than blending voxels. The class weights decide the balance between likelihood and detail, the VampPrior halves the FID of prior samples, and the latent grid gives the most detailed reconstructions with a fifth of the parameters. A learned prior over the latent grid, as in VQ-VAE \cite{oord2017neural}, is the most promising next step.}
 
 \newpage
 \begin{thebibliography}{99}
@@ -437,39 +426,39 @@ Tomczak, J. M., \& Welling, M. (2018).
 \textit{Proceedings of the 21st International Conference on Artificial Intelligence and Statistics (AISTATS)}, 1214--1223.
 
 \bibitem{hoffman2016elbo}
-Hoffman, M. D., \& Johnson, M. J. (2016).
+\new{Hoffman, M. D., \& Johnson, M. J. (2016).
 \href{https://approximateinference.org/2016/accepted/HoffmanJohnson2016.pdf}{ELBO Surgery: Yet Another Way to Carve Up the Variational Evidence Lower Bound}.
-\textit{NIPS Workshop on Advances in Approximate Bayesian Inference}.
+\textit{NIPS Workshop on Advances in Approximate Bayesian Inference}.}
 
 \bibitem{oord2017neural}
-van den Oord, A., Vinyals, O., \& Kavukcuoglu, K. (2017).
+\new{van den Oord, A., Vinyals, O., \& Kavukcuoglu, K. (2017).
 \href{https://arxiv.org/abs/1711.00937}{Neural Discrete Representation Learning}.
-\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30.
+\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30.}
 
 \bibitem{heusel2017gans}
-Heusel, M., Ramsauer, H., Unterthiner, T., Nessler, B., \& Hochreiter, S. (2017).
+\new{Heusel, M., Ramsauer, H., Unterthiner, T., Nessler, B., \& Hochreiter, S. (2017).
 \href{https://arxiv.org/abs/1706.08500}{GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium}.
-\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30.
+\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30.}
 
 \bibitem{kynkaanniemi2019improved}
-Kynk\"a\"anniemi, T., Karras, T., Laine, S., Lehtinen, J., \& Aila, T. (2019).
+\new{Kynk\"a\"anniemi, T., Karras, T., Laine, S., Lehtinen, J., \& Aila, T. (2019).
 \href{https://arxiv.org/abs/1904.06991}{Improved Precision and Recall Metric for Assessing Generative Models}.
-\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 32.
+\textit{Advances in Neural Information Processing Systems (NeurIPS)}, 32.}
 
 \bibitem{mcinnes2018umap}
-McInnes, L., Healy, J., \& Melville, J. (2018).
+\new{McInnes, L., Healy, J., \& Melville, J. (2018).
 \href{https://arxiv.org/abs/1802.03426}{UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction}.
-\textit{arXiv preprint arXiv:1802.03426}.
+\textit{arXiv preprint arXiv:1802.03426}.}
 
 \bibitem{szegedy2016rethinking}
-Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., \& Wojna, Z. (2016).
+\new{Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., \& Wojna, Z. (2016).
 \href{https://arxiv.org/abs/1512.00567}{Rethinking the Inception Architecture for Computer Vision}.
-\textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2818--2826.
+\textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2818--2826.}
 
 \bibitem{theis2016note}
-Theis, L., van den Oord, A., \& Bethge, M. (2016).
+\new{Theis, L., van den Oord, A., \& Bethge, M. (2016).
 \href{https://arxiv.org/abs/1511.01844}{A Note on the Evaluation of Generative Models}.
-\textit{International Conference on Learning Representations (ICLR)}.
+\textit{International Conference on Learning Representations (ICLR)}.}
 
 \end{thebibliography}
 

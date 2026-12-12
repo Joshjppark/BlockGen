@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# Midterm notebook, superseded by vae.ipynb
+train_vae.ipynb

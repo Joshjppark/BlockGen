@@ -64,7 +64,6 @@ RUNS = {
     "no_free_bits": ("no free bits", "tab:olive", ":"),
     "air_weight_0.25": (r"$w \propto p^{-1/4}$", "tab:blue", "-"),
     "air_weight_0.25_30ep": (r"$w \propto p^{-1/4}$, 30 ep.", "tab:blue", "--"),
-    "factorized_decoder": ("factorized decoder", "tab:purple", "-"),
     "latent_grid_4": ("latent grid", "tab:green", "-"),
     "vampprior": ("VampPrior", "tab:brown", "-"),
 }
@@ -86,12 +85,14 @@ fig.tight_layout()
 fig.savefig(OUT / "curves.pdf", bbox_inches="tight")
 plt.close(fig)
 
-# Figure: reconstructions of the same test chunks by different runs.
-grid([fid_row("baseline", "real_test"), fid_row("baseline", "recon_test"),
-      fid_row("no_class_weights", "recon_test"), fid_row("air_weight_0.25_30ep", "recon_test"),
-      fid_row("latent_grid_4", "recon_test")],
-     ["test chunk", "baseline", "no class\nweights", r"$p^{-1/4}$, 30 ep.", "latent grid"],
-     OUT / "recon.png")
+# Figure: reconstructions (encode to mu, decode) of the same test chunks by the baseline and one model each from
+# Experiments 1, 2 and 3. The row labels name the experiment, as in the report.
+RECON_ROWS = [("baseline", "real_test", "test chunk\n(input)"),
+              ("baseline", "recon_test", "baseline"),
+              ("no_class_weights", "recon_test", "Exp. 1:\nno class\nweights"),
+              ("air_weight_0.25_30ep", "recon_test", "Exp. 2:\n$\\alpha = 1/4$,\n30 epochs"),
+              ("latent_grid_4", "recon_test", "Exp. 3:\nlatent grid")]
+grid([fid_row(run, row) for run, row, _ in RECON_ROWS], [label for _, _, label in RECON_ROWS], OUT / "recon.png")
 
 # Figure: prior samples.
 grid([fid_row("baseline", "prior"), fid_row("latent_grid_4", "prior"), fid_row("vampprior", "prior")],
